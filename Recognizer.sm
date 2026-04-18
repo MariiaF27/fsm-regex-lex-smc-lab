@@ -1,0 +1,79 @@
+%class SMCRecognizer
+%package SMC
+%header smcrecognizer.h
+%start MainMap::Start
+
+%map MainMap
+%%
+
+Default {
+    Unknown Error { setError(); }
+}
+
+Start {
+    Backslash Slash1 {}
+}
+
+Slash1 {
+    Backslash    ServerFirst  {}
+}
+
+ServerFirst {
+    Letter  ServerName {
+        resetCounter();
+        incrementCounter();
+        addToServerName(ctxt.getChar());
+    }
+    Digit  Error { setError(); }
+    Backslash Error { setError(); }
+}
+
+ServerName {
+    Letter [ctxt.getCounter() < 15]  ServerName {
+        incrementCounter();
+        addToServerName(ctxt.getChar());
+    }
+    Digit  [ctxt.getCounter() < 15]  ServerName {
+        incrementCounter();
+        addToServerName(ctxt.getChar());
+    }
+    Backslash   ResourceName {
+        resetCounter();
+    }
+}
+
+ResourceName {
+    Letter [ctxt.getCounter() < 32]  ResourceName   { incrementCounter(); }
+    Digit  [ctxt.getCounter() < 32]  ResourceName   { incrementCounter(); }
+    Dollar [ctxt.getCounter() < 32]  ResourceDollar    { incrementCounter(); }
+    Backslash [ctxt.getCounter() > 0] PathStart    { resetCounter(); }
+    EOS    [ctxt.getCounter() > 0]   Accept {}
+}
+
+ResourceDollar {
+    Backslash   PathStart { resetCounter(); }
+    EOS [ctxt.getCounter() >= 1]   Accept {}
+}
+
+PathStart {
+    Letter [ctxt.getCounter() < 32]  PathName   { incrementCounter(); }
+    Digit  [ctxt.getCounter() < 32]  PathName   { incrementCounter(); }
+    EOS    Accept {}
+}
+
+PathName {
+    Letter [ctxt.getCounter() < 32]  PathName   { incrementCounter(); }
+    Digit  [ctxt.getCounter() < 32]  PathName   { incrementCounter(); }
+    Backslash   PathStart  { resetCounter(); }
+    EOS    Accept {}
+}
+
+Accept {
+    Default nil {}
+    EOS nil {}
+}
+Error {
+   Default nil {}
+}
+
+%%
